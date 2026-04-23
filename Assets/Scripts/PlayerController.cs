@@ -9,14 +9,8 @@ public class PlayerController : MonoBehaviour
     public float jumpHeight = 1.2f;
     public float gravity = -19.62f;
 
-    [Header("Ground Check")]
-    public Transform groundCheck;
-    public float groundDistance = 0.3f;
-    public LayerMask groundMask;
-
     private CharacterController _cc;
     private Vector3 _velocity;
-    private bool _isGrounded;
 
     void Awake()
     {
@@ -27,7 +21,7 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        _isGrounded = Physics.CheckSphere(groundCheck.position, groundDistance, groundMask);
+        bool _isGrounded = _cc.isGrounded;
 
         if (_isGrounded && _velocity.y < 0f)
             _velocity.y = -2f;
@@ -40,7 +34,7 @@ public class PlayerController : MonoBehaviour
         if (move.magnitude > 1f) move.Normalize();
         _cc.Move(move * speed * Time.deltaTime);
 
-        if (Input.GetButtonDown("Jump") && _isGrounded)
+        if (Input.GetKeyDown(KeyCode.Space) && _isGrounded)
             _velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
 
         _velocity.y += gravity * Time.deltaTime;
