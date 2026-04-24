@@ -20,6 +20,7 @@ public class PlayerHealth : MonoBehaviour
         if (CurrentHealth <= 0f) return;
         CurrentHealth = Mathf.Max(0f, CurrentHealth - amount);
         onHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        CameraShake.Instance?.Shake(0.2f, 0.15f);
         if (CurrentHealth <= 0f) Die();
     }
 

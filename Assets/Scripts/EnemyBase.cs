@@ -8,14 +8,20 @@ public abstract class EnemyBase : MonoBehaviour
     public float maxHealth = 100f;
     public int pointValue = 10;
     public float attackDamage = 10f;
-    public float attackRange = 1.5f;
+    public float attackRange = 6f;
     public float attackCooldown = 1f;
+
+    [Header("Audio")]
+    public AudioClip ambientSound;
+    public AudioClip attackSound;
 
     protected float currentHealth;
     protected NavMeshAgent agent;
     protected Transform player;
+    protected PlayerHealth playerHealth;
     protected float attackTimer;
     protected bool isDead;
+    protected AudioSource audioSource;
 
     protected virtual void Awake()
     {
@@ -25,8 +31,27 @@ public abstract class EnemyBase : MonoBehaviour
     protected virtual void Start()
     {
         currentHealth = maxHealth;
+
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.spatialBlend = 1f;
+        audioSource.rolloffMode = AudioRolloffMode.Logarithmic;
+        audioSource.minDistance = 3f;
+        audioSource.maxDistance = 25f;
+        audioSource.volume = 0.8f;
+        audioSource.loop = true;
+        audioSource.playOnAwake = false;
+        if (ambientSound != null)
+        {
+            audioSource.clip = ambientSound;
+            audioSource.Play();
+        }
+
         GameObject playerObj = GameObject.FindWithTag("Player");
-        if (playerObj != null) player = playerObj.transform;
+        if (playerObj != null)
+        {
+            player = playerObj.transform;
+            playerHealth = playerObj.GetComponentInChildren<PlayerHealth>();
+        }
     }
 
     protected virtual void Update()
@@ -36,10 +61,15 @@ public abstract class EnemyBase : MonoBehaviour
         agent.SetDestination(player.position);
 
         attackTimer -= Time.deltaTime;
-        if (attackTimer <= 0f && Vector3.Distance(transform.position, player.position) <= attackRange)
+        if (attackTimer <= 0f)
         {
-            Attack();
-            attackTimer = attackCooldown;
+            Vector3 flatDiff = transform.position - player.position;
+            flatDiff.y = 0f;
+            if (flatDiff.magnitude <= attackRange)
+            {
+                Attack();
+                attackTimer = attackCooldown;
+            }
         }
     }
 
@@ -52,7 +82,8 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected virtual void Attack()
     {
-        player.GetComponent<PlayerHealth>()?.TakeDamage(attackDamage);
+        playerHealth?.TakeDamage(attackDamage);
+        if (attackSound != null) audioSource.PlayOneShot(attackSound);
     }
 
     protected virtual void Die()

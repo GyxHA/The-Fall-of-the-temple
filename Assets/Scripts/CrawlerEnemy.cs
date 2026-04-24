@@ -3,6 +3,7 @@ using UnityEngine;
 public class CrawlerEnemy : EnemyBase
 {
     private Animator _anim;
+    private Vector3 _animLocalStartPos;
 
     protected override void Awake()
     {
@@ -10,28 +11,50 @@ public class CrawlerEnemy : EnemyBase
         maxHealth = 50f;
         pointValue = 10;
         attackDamage = 10f;
-        attackRange = 1.5f;
+        attackRange = 6f;
         attackCooldown = 1f;
         agent.speed = 5f;
         agent.angularSpeed = 360f;
-        agent.stoppingDistance = 1.2f;
+        agent.stoppingDistance = 1.5f;
 
         _anim = GetComponentInChildren<Animator>();
+        if (_anim != null)
+        {
+            _animLocalStartPos = _anim.transform.localPosition;
+            _anim.applyRootMotion = false;
+        }
+    }
+
+    protected override void Start()
+    {
+        base.Start();
+        if (_anim == null) _anim = GetComponentInChildren<Animator>();
+        if (_anim != null) _anim.applyRootMotion = false;
     }
 
     protected override void Update()
     {
         base.Update();
-        if (isDead || _anim == null) return;
+    }
 
-        bool moving = agent.velocity.magnitude > 0.2f;
-        _anim.SetBool("isMoving", moving);
+    void LateUpdate()
+    {
+        if (_anim != null && _anim.transform != transform)
+            _anim.transform.localPosition = Vector3.zero;
     }
 
     protected override void Attack()
     {
         base.Attack();
-        _anim?.SetTrigger("isAttacking");
+        if (_anim != null && HasParameter("isAttacking", _anim))
+            _anim.SetTrigger("isAttacking");
+    }
+
+    bool HasParameter(string name, Animator anim)
+    {
+        foreach (var p in anim.parameters)
+            if (p.name == name) return true;
+        return false;
     }
 
     protected override void Die()
